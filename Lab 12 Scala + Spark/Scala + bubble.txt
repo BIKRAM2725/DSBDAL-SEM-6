@@ -1,0 +1,67 @@
+import org.apache.spark.sql.SparkSession
+
+object SortingApp {
+
+  //  Bubble Sort (local logic)
+  def bubbleSort(arr: Array[Int]): Array[Int] = {
+    val a = arr.clone()
+    val n = a.length
+    for (i <- 0 until n) {
+      for (j <- 0 until n - i - 1) {
+        if (a(j) > a(j + 1)) {
+          val temp = a(j)
+          a(j) = a(j + 1)
+          a(j + 1) = temp
+        }
+      }
+    }
+    a
+  }
+
+  // Quick Sort (recursive)
+  def quickSort(arr: Array[Int]): Array[Int] = {
+    if (arr.length <= 1) arr
+    else {
+      val pivot = arr(arr.length / 2)
+      quickSort(arr.filter(_ < pivot)) ++
+      arr.filter(_ == pivot) ++
+      quickSort(arr.filter(_ > pivot))
+    }
+  }
+
+  def main(args: Array[String]): Unit = {
+
+    // Spark Session
+    val spark = SparkSession.builder()
+      .appName("Sorting using Spark")
+      .master("local[*]")
+      .getOrCreate()
+
+    val sc = spark.sparkContext
+
+    // Input Data
+    val arr = Array(5, 2, 9, 1, 5, 6)
+
+    println("Original Array: " + arr.mkString(", "))
+
+    // Convert to RDD
+    val rdd = sc.parallelize(arr)
+
+    // Collect to local for custom sorting
+    val data = rdd.collect()
+
+    //  Bubble Sort
+    val bubbleSorted = bubbleSort(data)
+    println("Bubble Sort Output: " + bubbleSorted.mkString(", "))
+
+    //  Quick Sort
+    val quickSorted = quickSort(data)
+    println("Quick Sort Output: " + quickSorted.mkString(", "))
+
+    //  Spark built-in sort (extra)
+    val sparkSorted = rdd.sortBy(x => x).collect()
+    println("Spark Sort Output: " + sparkSorted.mkString(", "))
+
+    spark.stop()
+  }
+}
